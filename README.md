@@ -1,4 +1,4 @@
-![Patchwright](docs/cover.jpg)
+![Patchwright](docs/cover.svg)
 
 <p><b>Find the hole. Write the patch. Prove it's closed.</b><br>A security engineer in a box for Python and JavaScript: it finds injection and deserialization bugs, rewrites the vulnerable code, then re-scans, syntax-checks and runs your tests before showing you the patch.</p>
 
