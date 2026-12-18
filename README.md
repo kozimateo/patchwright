@@ -1,5 +1,6 @@
-<h1 align="center">Patchwright</h1>
-<p align="center"><b>Find the hole. Write the patch. Prove it's closed.</b><br>A security engineer in a box for Python and JavaScript: it finds injection and deserialization bugs, rewrites the vulnerable code, then re-scans, syntax-checks and runs your tests before showing you the patch.</p>
+![Patchwright](docs/cover.jpg)
+
+<p><b>Find the hole. Write the patch. Prove it's closed.</b><br>A security engineer in a box for Python and JavaScript: it finds injection and deserialization bugs, rewrites the vulnerable code, then re-scans, syntax-checks and runs your tests before showing you the patch.</p>
 
 ![Patchwright: findings, diff and proof panel](docs/hero.webp)
 

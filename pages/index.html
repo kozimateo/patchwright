@@ -1,22 +1,23 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patchwright · find, fix, prove</title><meta name="theme-color" content="#f6f6f4">
-<link rel="stylesheet" href="/static/patchwright.css"></head>
+<link rel="stylesheet" href="/static/kit.css"><link rel="stylesheet" href="/static/patchwright.css"></head>
 <body>
-<header class="bar">
-  <a class="wm" href="/"><span class="glyph">⌥</span>Patchwright</a>
-  <form id="f"><input id="t" placeholder="/path/to/project" spellcheck="false"><label class="ai" id="aiL"><input type="checkbox" id="ai"> AI fixes</label><button>Scan &amp; fix</button><button type="button" class="ghost" id="sample">Sample app</button></form>
+<header class="bs-head bar">
+  <a class="wm" href="/">Patchwright</a>
+  <form id="f"><input id="t" placeholder="/path/to/project" spellcheck="false"><label class="ai" id="aiL"><input type="checkbox" id="ai"> AI fixes</label><button class="primary">Scan &amp; fix</button><button type="button" id="sample">Sample app</button></form>
 </header>
 <p id="log" class="log"></p>
 
 <section id="hero" class="hero">
+  <p class="eyebrow">Find · fix · prove</p>
   <h1>Find the hole.<br>Write the patch.<br>Prove it's closed.</h1>
   <p>Patchwright scans Python and JavaScript for injection, deserialization, traversal, SSRF and unsafe settings, rewrites the vulnerable code on a copy, then re-scans, syntax-checks and runs your tests before it shows you a single line.</p>
 </section>
 
 <main id="out" hidden>
   <aside class="list"><div class="stats" id="stats"></div><ol id="fl"></ol></aside>
-  <section class="diff"><div class="dh"><b id="dfile">patch</b><div><button class="ghost sm" id="all">Full patch</button><button class="sm" id="dl">Download .patch</button></div></div><div id="dv"></div></section>
+  <section class="diff"><div class="dh"><b id="dfile">patch</b><div><button class="sm" id="all">Full patch</button><button class="sm primary" id="dl">Download .patch</button></div></div><div id="dv"></div></section>
   <aside class="proof"><h2>Proof</h2><ul id="pr"></ul><h2>This finding</h2><div id="fx"></div></aside>
 </main>
 <script>
