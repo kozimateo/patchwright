@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patchwright · find, fix, prove</title><meta name="theme-color" content="#f6f6f4">
+<link rel="stylesheet" href="/static/patchwright.css"></head>
+<body>
+<header class="bar">
+  <a class="wm" href="/"><span class="glyph">⌥</span>Patchwright</a>
+  <form id="f"><input id="t" placeholder="/path/to/project" spellcheck="false"><label class="ai" id="aiL"><input type="checkbox" id="ai"> AI fixes</label><button>Scan &amp; fix</button><button type="button" class="ghost" id="sample">Sample app</button></form>
+</header>
+<p id="log" class="log"></p>
+
+<section id="hero" class="hero">
+  <h1>Find the hole.<br>Write the patch.<br>Prove it's closed.</h1>
+  <p>Patchwright scans Python and JavaScript for injection, deserialization, traversal, SSRF and unsafe settings, rewrites the vulnerable code on a copy, then re-scans, syntax-checks and runs your tests before it shows you a single line.</p>
+</section>
+
+<main id="out" hidden>
+  <aside class="list"><div class="stats" id="stats"></div><ol id="fl"></ol></aside>
+  <section class="diff"><div class="dh"><b id="dfile">patch</b><div><button class="ghost sm" id="all">Full patch</button><button class="sm" id="dl">Download .patch</button></div></div><div id="dv"></div></section>
+  <aside class="proof"><h2>Proof</h2><ul id="pr"></ul><h2>This finding</h2><div id="fx"></div></aside>
+</main>
+<script>
+const $ = s => document.querySelector(s); let R = null, cur = null;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+fetch("/api/status").then(r => r.json()).then(s => { if (!s.ai) { $("#ai").disabled = true; $("#aiL").title = "Set ANTHROPIC_API_KEY to enable"; $("#aiL").classList.add("off"); } });
+$("#f").onsubmit = e => { e.preventDefault(); go($("#t").value.trim()); }; $("#sample").onclick = () => { $("#t").value = "sample"; go("sample"); };
+async function go(target) {
+  if (!target) return; $("#log").textContent = "scanning…"; $("#log").className = "log";
+  const { job } = await (await fetch("/api/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target, ai: $("#ai").checked }) })).json();
+  for (;;) { await new Promise(r => setTimeout(r, 500)); const j = await (await fetch("/api/job/" + job)).json(); $("#log").textContent = j.log.join("  ·  ");
+    if (j.state === "done") { R = j.result; draw(); break; } if (j.state === "error") { $("#log").textContent = j.error; $("#log").className = "log bad"; break; } }
+}
+function diffHtml(d) {
+  return d.split("\n").map(l => { const c = l.startsWith("+++") || l.startsWith("---") ? "fh" : l.startsWith("@@") ? "hk" : l[0] === "+" ? "add" : l[0] === "-" ? "del" : "";
+    return `<div class="dl ${c}"><span>${esc(l) || " "}</span></div>`; }).join("");
+}
+function draw() {
+  $("#hero").hidden = true; $("#out").hidden = false; const s = R.summary;
+  $("#stats").innerHTML = `<div><b>${s.found}</b>found</div><div class="g"><b>${s.fixed}</b>fixed</div><div class="${s.remaining ? "r" : ""}"><b>${s.remaining}</b>manual</div>`;
+  $("#fl").innerHTML = R.findings.map((f, i) => `<li data-i="${i}" class="${f.status}"><span class="sev ${f.severity}">${f.severity}</span><b>${esc(f.title)}</b>
+    <small>${esc(f.file)}:${f.line} · ${f.cwe}</small><em>${f.status === "fixed" ? "✔ fixed" : "needs review"}</em></li>`).join("");
+  $("#fl").querySelectorAll("li").forEach(li => li.onclick = () => pick(+li.dataset.i));
+  const files = R.patches.length, chk = R.patches.filter(p => p.check.ok).length;
+  $("#pr").innerHTML = [
+    [s.fixed === s.found ? true : s.fixed ? null : false, `Re-scan: ${s.fixed} of ${s.found} findings gone`],
+    [chk === files, `Syntax check passed on ${chk} of ${files} patched files`],
+    [R.tests.ran ? R.tests.ok : null, R.tests.ran ? `Tests: ${R.tests.msg}` : "Tests: none found in the project"],
+    [s.behaviour_changes ? null : true, s.behaviour_changes ? `${s.behaviour_changes} fixes change behaviour (marked)` : "No behaviour changes for valid input"]]
+    .map(([ok, t]) => `<li class="${ok === true ? "ok" : ok === false ? "no" : "na"}">${esc(t)}</li>`).join("");
+  showAll(); if (R.findings.length) pick(0);
+}
+function showAll() { $("#dfile").textContent = `${R.patches.length} files changed`; $("#dv").innerHTML = diffHtml(R.patch || "No changes."); }
+function pick(i) {
+  cur = R.findings[i]; document.querySelectorAll("#fl li").forEach(li => li.classList.toggle("on", +li.dataset.i === i));
+  const a = R.applied.find(x => x.finding === cur.id), p = R.patches.find(x => x.file === cur.file);
+  if (p) { $("#dfile").textContent = cur.file; $("#dv").innerHTML = diffHtml(p.diff); }
+  $("#fx").innerHTML = `<p class="sev ${cur.severity}">${cur.severity} · ${cur.cwe}</p><h3>${esc(cur.title)}</h3><p>${esc(cur.why)}</p>` +
+    (a ? `<p class="note"><b>Fix:</b> ${esc(a.note)}</p>${a.behaviour_change ? `<p class="warn">Changes behaviour: check callers.</p>` : ""}<p class="small">method: ${a.method}${a.verified ? " · verified by re-scan" : ""}</p>`
+       : `<p class="warn">No safe automatic fix. ${cur.rule === "code-injection" ? "Remove eval and parse the input explicitly." : "Review by hand"}${$("#ai").disabled ? "" : ", or enable AI fixes"}.</p>`);
+  const el = [...$("#dv").querySelectorAll(".dl.del")][0]; el?.scrollIntoView({ block: "center" });
+}
+$("#all").onclick = () => R && showAll();
+$("#dl").onclick = () => { if (!R) return; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([R.patch], { type: "text/x-diff" })); a.download = `${R.name}-patchwright.patch`; a.click(); };
+</script>
+</body></html>
