@@ -10,7 +10,9 @@ def test_sample_found_and_fixed():
     r = engine.run(str(SAMPLE), log=lambda m: None)
     assert r["summary"]["found"] >= 11 and r["summary"]["fixed"] >= 10
     assert all(p["check"]["ok"] is not False for p in r["patches"])
-    assert "WHERE id = ?', (pid,)" in r["patch"] and "shell=True" not in "".join(l for l in r["patch"].splitlines() if l.startswith("+"))
+    assert "WHERE id = ?', (pid,)" in r["patch"] and "shell=True" not in "".join(
+        line for line in r["patch"].splitlines() if line.startswith("+")
+    )
 
 
 def test_sql_concat_becomes_parameterised():
@@ -21,10 +23,14 @@ def test_sql_concat_becomes_parameterised():
 
 
 def test_safe_path_helper_blocks_traversal(tmp_path):
-    ns = {}; exec("import os\n" + fixes.HELPERS["safe_path"], ns)
+    ns = {}
+    exec("import os\n" + fixes.HELPERS["safe_path"], ns)
     assert ns["_safe_path"](str(tmp_path), "a.txt").endswith("a.txt")
-    try: ns["_safe_path"](str(tmp_path), "../../etc/passwd"); assert False
-    except ValueError: pass
+    try:
+        ns["_safe_path"](str(tmp_path), "../../etc/passwd")
+        raise AssertionError()
+    except ValueError:
+        pass
 
 
 def test_clean_code_has_no_findings():

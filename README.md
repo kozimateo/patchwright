@@ -24,7 +24,7 @@
 | `hashlib.md5/sha1`, `verify=False` | 328 / 295 | SHA-256, verification restored |
 | JS `innerHTML =`, `exec(\`…${x}\`)`, `rejectUnauthorized: false` | 79 / 78 / 295 | `textContent`, `execFile(cmd, [args])`, verification on |
 
-Findings without a safe codemod (for example `eval` in JavaScript) are marked **needs review**. With `ANTHROPIC_API_KEY` set, tick **AI fixes** and Patchwright asks Claude for a patch, which then goes through the same re-scan and syntax gate.
+Findings without a safe codemod (for example `eval` in JavaScript) are marked **needs review**. With `PATCHWRIGHT_AI_KEY` set, tick **AI fixes** and Patchwright requests a patch from any OpenAI-compatible endpoint (`PATCHWRIGHT_AI_URL`, `PATCHWRIGHT_AI_MODEL`); the patch then goes through the same re-scan and syntax gate.
 
 ![A single finding with its explanation and fix note](docs/finding.webp)
 
